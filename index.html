@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="FlipCourt">
+  <meta name="description" content="Clean Flip Scoreboard for pickleball on iPhone with tap and hands-free voice scoring.">
+  <title>FlipCourt — Pickleball Scoreboard</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1 class="brand-title">FlipCourt</h1>
+        <span id="formatBadge" class="meta-pill">Doubles · To 11</span>
+      </div>
+
+      <div class="status-cluster">
+        <button id="timerBtn" type="button" class="timer-pill" aria-label="Match timer, tap to pause or resume">
+          <span id="timerDot" class="timer-dot" aria-hidden="true"></span>
+          <span id="timerValue">00:00</span>
+        </button>
+        <span id="serverCallout" class="server-pill" hidden>0-0-2</span>
+      </div>
+    </header>
+
+    <main class="scoreboard" aria-label="Pickleball scoreboard">
+      <section id="panelSlot0" class="team-panel" data-slot="0" aria-label="First team panel">
+        <div class="team-header">
+          <div class="team-identity">
+            <span class="color-indicator" aria-hidden="true"></span>
+            <div class="team-labels">
+              <span class="team-color-name" id="colorName0">Blue</span>
+              <span class="team-players" id="players0">Player 1 &amp; Player 2</span>
+            </div>
+          </div>
+          <div class="team-badges">
+            <span class="serve-badge" id="serveBadge0" hidden>
+              <span class="serve-dot" aria-hidden="true"></span>
+              <span class="serve-text">S2</span>
+            </span>
+            <span class="state-badge" id="stateBadge0" hidden>Game Point</span>
+            <button type="button" class="minus-btn" data-action="decrement" data-slot="0" aria-label="Subtract 1 point from Blue team">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" d="M5 12h14"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="flip-stage" id="scoreBtn0" data-action="increment" data-slot="0" aria-label="Blue team score 0. Tap to add 1 point.">
+          <div class="binder-rings" aria-hidden="true">
+            <span class="ring"></span>
+            <span class="ring"></span>
+            <span class="ring"></span>
+          </div>
+          <div class="flip-card" id="flipCard0">
+            <div class="card-half card-top" aria-hidden="true"><span class="digit" id="digit0Top">0</span></div>
+            <div class="card-half card-bottom" aria-hidden="true"><span class="digit" id="digit0Bottom">0</span></div>
+            <div class="card-flap card-flap-top" aria-hidden="true"><span class="digit" id="digit0FlapTop">0</span></div>
+            <div class="card-flap card-flap-bottom" aria-hidden="true"><span class="digit" id="digit0FlapBottom">0</span></div>
+            <div class="card-hinge" aria-hidden="true"></div>
+          </div>
+          <span class="tap-hint" aria-hidden="true">Tap or say “<strong id="hintWord0">Blue</strong>”</span>
+        </button>
+      </section>
+
+      <section id="panelSlot1" class="team-panel" data-slot="1" aria-label="Second team panel">
+        <div class="team-header">
+          <div class="team-identity">
+            <span class="color-indicator" aria-hidden="true"></span>
+            <div class="team-labels">
+              <span class="team-color-name" id="colorName1">Red</span>
+              <span class="team-players" id="players1">Player 3 &amp; Player 4</span>
+            </div>
+          </div>
+          <div class="team-badges">
+            <span class="serve-badge" id="serveBadge1" hidden>
+              <span class="serve-dot" aria-hidden="true"></span>
+              <span class="serve-text">S1</span>
+            </span>
+            <span class="state-badge" id="stateBadge1" hidden>Game Point</span>
+            <button type="button" class="minus-btn" data-action="decrement" data-slot="1" aria-label="Subtract 1 point from Red team">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" d="M5 12h14"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="flip-stage" id="scoreBtn1" data-action="increment" data-slot="1" aria-label="Red team score 0. Tap to add 1 point.">
+          <div class="binder-rings" aria-hidden="true">
+            <span class="ring"></span>
+            <span class="ring"></span>
+            <span class="ring"></span>
+          </div>
+          <div class="flip-card" id="flipCard1">
+            <div class="card-half card-top" aria-hidden="true"><span class="digit" id="digit1Top">0</span></div>
+            <div class="card-half card-bottom" aria-hidden="true"><span class="digit" id="digit1Bottom">0</span></div>
+            <div class="card-flap card-flap-top" aria-hidden="true"><span class="digit" id="digit1FlapTop">0</span></div>
+            <div class="card-flap card-flap-bottom" aria-hidden="true"><span class="digit" id="digit1FlapBottom">0</span></div>
+            <div class="card-hinge" aria-hidden="true"></div>
+          </div>
+          <span class="tap-hint" aria-hidden="true">Tap or say “<strong id="hintWord1">Red</strong>”</span>
+        </button>
+      </section>
+    </main>
+
+    <div id="voiceHud" class="voice-hud" role="status" aria-live="polite" hidden>
+      <span class="voice-eq" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </span>
+      <span id="voiceHudText" class="voice-hud-text">Listening for “Blue” or “Red”</span>
+    </div>
+
+    <nav class="control-dock" aria-label="Scoreboard controls">
+      <button type="button" id="undoBtn" class="dock-btn" aria-label="Undo last point" disabled>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 14L4 9l5-5"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        <span>Undo</span>
+      </button>
+
+      <button type="button" id="swapBtn" class="dock-btn" aria-label="Swap team sides">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 16l-4-4 4-4M17 8l4 4-4 4M3 12h18"/></svg>
+        <span>Swap</span>
+      </button>
+
+      <button type="button" id="voiceBtn" class="dock-btn dock-btn-mic" aria-pressed="false" aria-label="Toggle voice scoring">
+        <span class="mic-ring" aria-hidden="true"></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><rect x="9" y="2" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2.1"/><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>
+        <span id="voiceBtnLabel">Voice</span>
+      </button>
+
+      <button type="button" id="resetBtn" class="dock-btn" aria-label="Reset current game">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 3v5h5"/></svg>
+        <span>Reset</span>
+      </button>
+
+      <button type="button" id="settingsBtn" class="dock-btn" aria-label="Open game settings">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Settings Modal Sheet -->
+  <dialog id="settingsDialog" class="sheet-dialog" closedby="any" aria-labelledby="settingsTitle">
+    <div class="sheet-inner">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h1 id="settingsTitle" class="sheet-title">Game Settings</h1>
+        <form method="dialog">
+          <button type="submit" class="icon-close-btn" aria-label="Close settings">Done</button>
+        </form>
+      </div>
+
+      <div class="sheet-body">
+        <section class="settings-section" aria-labelledby="secMatch">
+          <h2 id="secMatch" class="section-heading">Match Format</h2>
+
+          <fieldset class="control-group">
+            <legend>Play Mode</legend>
+            <div class="segmented" role="radiogroup">
+              <label class="seg-option">
+                <input type="radio" name="playMode" value="singles">
+                <span>Singles (1v1)</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="playMode" value="doubles" checked>
+                <span>Doubles (2v2)</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="control-group">
+            <legend>Winning Point</legend>
+            <div class="segmented" role="radiogroup">
+              <label class="seg-option">
+                <input type="radio" name="targetScore" value="11" checked>
+                <span>11 Points</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="targetScore" value="15">
+                <span>15 Points</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="toggle-row">
+            <div class="toggle-text">
+              <label for="winByTwoToggle">Win by 2</label>
+              <span class="field-hint" id="winByTwoHint">Official pickleball rule. Off for sudden death.</span>
+            </div>
+            <input id="winByTwoToggle" type="checkbox" class="ios-switch" checked aria-describedby="winByTwoHint">
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-text">
+              <label for="sideOutToggle">Side-out score call (0-0-2)</label>
+              <span class="field-hint" id="sideOutHint">Shows server indicator alongside tap/voice rally points.</span>
+            </div>
+            <input id="sideOutToggle" type="checkbox" class="ios-switch" aria-describedby="sideOutHint">
+          </div>
+        </section>
+
+        <section class="settings-section" aria-labelledby="secTeams">
+          <div class="section-heading-row">
+            <h2 id="secTeams" class="section-heading">Teams &amp; Colors</h2>
+            <button type="button" id="shuffleTeamsBtn" class="text-action-btn">Shuffle</button>
+          </div>
+
+          <div id="teamConfigContainer" class="team-config-grid"></div>
+        </section>
+
+        <section class="settings-section" aria-labelledby="secVoice">
+          <h2 id="secVoice" class="section-heading">Voice &amp; Audio</h2>
+
+          <div class="toggle-row">
+            <div class="toggle-text">
+              <label for="speakScoreToggle">Announce scores aloud</label>
+              <span class="field-hint" id="speakScoreHint">Speaks team &amp; score after each point (ScoreFox style).</span>
+            </div>
+            <input id="speakScoreToggle" type="checkbox" class="ios-switch" checked aria-describedby="speakScoreHint">
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-text">
+              <label for="clickSoundToggle">Flip card sound</label>
+              <span class="field-hint" id="clickSoundHint">Tactile mechanical split-flap click.</span>
+            </div>
+            <input id="clickSoundToggle" type="checkbox" class="ios-switch" checked aria-describedby="clickSoundHint">
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-text">
+              <label for="wakeWordToggle">Require “Score” wake word</label>
+              <span class="field-hint" id="wakeWordHint">Helpful on noisy courts: say “Score blue” instead of “Blue”.</span>
+            </div>
+            <input id="wakeWordToggle" type="checkbox" class="ios-switch" aria-describedby="wakeWordHint">
+          </div>
+
+          <div class="voice-test-box">
+            <label for="voiceTestInput" class="control-label">Test voice phrase matching</label>
+            <span class="field-hint" id="voiceTestHint">Try typing “blue”, “red”, “undo”, or a player name.</span>
+            <div class="inline-input-row">
+              <input id="voiceTestInput" type="text" placeholder="e.g. blue" aria-describedby="voiceTestHint">
+              <button type="button" id="voiceTestBtn" class="primary-pill-btn">Test</button>
+            </div>
+            <p id="voiceSupportNote" class="support-note"></p>
+          </div>
+        </section>
+
+        <section class="settings-section" aria-labelledby="secRoster">
+          <div class="section-heading-row">
+            <h2 id="secRoster" class="section-heading">Court Roster</h2>
+            <span id="rosterCount" class="field-hint">0 saved</span>
+          </div>
+          <div class="import-actions-row">
+            <button type="button" id="openContactsBtn" class="secondary-pill-btn">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M19 8v6M22 11h-6"/></svg>
+              <span>Contacts</span>
+            </button>
+            <button type="button" id="openWhatsAppBtn" class="secondary-pill-btn secondary-pill-wa">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              <span>WhatsApp Group</span>
+            </button>
+          </div>
+          <p class="field-hint">Saved locally on this iPhone for quick player selection.</p>
+          <ul id="savedRosterList" class="roster-chips" aria-label="Saved players"></ul>
+          <input id="vcfFileInput" type="file" accept=".vcf,text/vcard,text/x-vcard" hidden>
+          <input id="waFileInput" type="file" accept=".txt,text/plain" hidden>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Player Picker / Contacts / WhatsApp Import Dialog -->
+  <dialog id="rosterDialog" class="sheet-dialog sheet-dialog-compact" closedby="any" aria-labelledby="rosterTitle">
+    <div class="sheet-inner">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h1 id="rosterTitle" class="sheet-title">Pick Player</h1>
+        <form method="dialog">
+          <button type="submit" class="icon-close-btn" aria-label="Close player picker">Close</button>
+        </form>
+      </div>
+
+      <div class="sheet-body" id="rosterBody">
+        <div class="import-actions-row">
+          <button type="button" id="pickerContactsApiBtn" class="secondary-pill-btn">Phone Contacts</button>
+          <button type="button" id="pickerVcfBtn" class="secondary-pill-btn">Import .vcf</button>
+          <button type="button" id="pickerWaToggleBtn" class="secondary-pill-btn secondary-pill-wa">WhatsApp</button>
+        </div>
+
+        <div id="waImportPanel" class="wa-panel" hidden>
+          <label for="waTextArea" class="control-label">Paste WhatsApp group members or chat</label>
+          <span class="field-hint" id="waHint">On iPhone, WhatsApp doesn’t allow apps to read groups directly. Copy names (e.g. “Alex, Sam, Jordan”) or upload an exported <code>_chat.txt</code>.</span>
+          <textarea id="waTextArea" rows="4" placeholder="Alex, Sam, Jordan, Taylor" aria-describedby="waHint"></textarea>
+          <div class="import-actions-row">
+            <button type="button" id="waUploadTxtBtn" class="secondary-pill-btn">Upload .txt</button>
+            <button type="button" id="waParseBtn" class="primary-pill-btn">Extract Names</button>
+          </div>
+        </div>
+
+        <div class="inline-input-row">
+          <label for="manualPlayerInput" class="visually-hidden">Add player name manually</label>
+          <input id="manualPlayerInput" type="text" placeholder="Type player name…" autocomplete="name">
+          <button type="button" id="manualAddBtn" class="primary-pill-btn">Add</button>
+        </div>
+
+        <p id="pickerStatus" class="support-note" aria-live="polite"></p>
+        <ul id="pickerRosterList" class="picker-list" aria-label="Available players"></ul>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Reset Confirmation Dialog -->
+  <dialog id="resetDialog" class="confirm-dialog" closedby="any" aria-labelledby="resetTitle">
+    <h1 id="resetTitle" class="confirm-title">Reset scoreboard?</h1>
+    <p class="confirm-copy">This clears both scores and restarts the match timer.</p>
+    <form method="dialog" class="confirm-actions">
+      <button type="submit" value="cancel" class="secondary-pill-btn" autofocus>Cancel</button>
+      <button type="submit" value="confirm" class="danger-pill-btn">Reset Game</button>
+    </form>
+  </dialog>
+
+  <!-- Winner Celebration Dialog -->
+  <dialog id="winnerDialog" class="confirm-dialog winner-dialog" closedby="any" aria-labelledby="winnerTitle">
+    <p class="winner-kicker">Game Over</p>
+    <h1 id="winnerTitle" class="winner-title">Blue Wins!</h1>
+    <p id="winnerScore" class="winner-score">11 – 8</p>
+    <p id="winnerMeta" class="confirm-copy">Doubles · 08:42</p>
+    <div class="winner-actions">
+      <button type="button" id="winnerRematchBtn" class="primary-pill-btn">Swap &amp; Rematch</button>
+      <button type="button" id="winnerNewBtn" class="secondary-pill-btn">New Game</button>
+      <button type="button" id="winnerUndoBtn" class="text-action-btn">Undo last point</button>
+    </div>
+  </dialog>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
