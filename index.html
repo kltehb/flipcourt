@@ -26,6 +26,10 @@
       </div>
 
       <div class="status-cluster">
+        <button id="statsBtn" type="button" class="stats-pill" aria-label="Open game statistics">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+          <span>Stats</span>
+        </button>
         <button id="timerBtn" type="button" class="timer-pill" aria-label="Match timer, tap to pause or resume">
           <span id="timerDot" class="timer-dot" aria-hidden="true"></span>
           <span id="timerValue">00:00</span>
@@ -50,9 +54,14 @@
               <span class="serve-text">S2</span>
             </span>
             <span class="state-badge" id="stateBadge0" hidden>Game Point</span>
-            <button type="button" class="minus-btn" data-action="decrement" data-slot="0" aria-label="Subtract 1 point from Blue team">
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" d="M5 12h14"/></svg>
-            </button>
+            <div class="step-btn-group">
+              <button type="button" class="step-btn step-btn-minus" data-action="decrement" data-slot="0" aria-label="Subtract 1 point from Blue team">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M5 12h14"/></svg>
+              </button>
+              <button type="button" class="step-btn step-btn-plus" data-action="increment-btn" data-slot="0" aria-label="Add 1 point to Blue team">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -88,9 +97,14 @@
               <span class="serve-text">S1</span>
             </span>
             <span class="state-badge" id="stateBadge1" hidden>Game Point</span>
-            <button type="button" class="minus-btn" data-action="decrement" data-slot="1" aria-label="Subtract 1 point from Red team">
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" d="M5 12h14"/></svg>
-            </button>
+            <div class="step-btn-group">
+              <button type="button" class="step-btn step-btn-minus" data-action="decrement" data-slot="1" aria-label="Subtract 1 point from Red team">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M5 12h14"/></svg>
+              </button>
+              <button type="button" class="step-btn step-btn-plus" data-action="increment-btn" data-slot="1" aria-label="Add 1 point to Red team">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -275,6 +289,14 @@
           <input id="vcfFileInput" type="file" accept=".vcf,text/vcard,text/x-vcard" hidden>
           <input id="waFileInput" type="file" accept=".txt,text/plain" hidden>
         </section>
+
+        <section class="settings-section" aria-labelledby="secStatsLink">
+          <div class="section-heading-row">
+            <h2 id="secStatsLink" class="section-heading">Statistics</h2>
+            <button type="button" id="openStatsFromSettingsBtn" class="text-action-btn">View Stats ›</button>
+          </div>
+          <p class="field-hint">Cumulative team and player games, wins, losses, and points are saved automatically after each game.</p>
+        </section>
       </div>
     </div>
   </dialog>
@@ -329,15 +351,62 @@
     </form>
   </dialog>
 
+  <!-- Statistics Sheet -->
+  <dialog id="statsDialog" class="sheet-dialog" closedby="any" aria-labelledby="statsTitle">
+    <div class="sheet-inner">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h1 id="statsTitle" class="sheet-title">Game Statistics</h1>
+        <form method="dialog">
+          <button type="submit" class="icon-close-btn" aria-label="Close statistics">Done</button>
+        </form>
+      </div>
+
+      <div class="sheet-body">
+        <div id="statsSummaryCards" class="stats-summary-grid"></div>
+
+        <section class="settings-section" aria-labelledby="secPlayerStats">
+          <h2 id="secPlayerStats" class="section-heading">Players (Cumulative)</h2>
+          <div id="playerStatsContainer" class="stats-table-wrap"></div>
+        </section>
+
+        <section class="settings-section" aria-labelledby="secTeamStats">
+          <h2 id="secTeamStats" class="section-heading">Teams (By Color)</h2>
+          <div id="teamStatsContainer" class="stats-table-wrap"></div>
+        </section>
+
+        <section class="settings-section" aria-labelledby="secRecentGames">
+          <div class="section-heading-row">
+            <h2 id="secRecentGames" class="section-heading">Recent Games</h2>
+            <button type="button" id="clearStatsBtn" class="text-danger-btn">Clear Stats</button>
+          </div>
+          <ul id="recentGamesList" class="recent-games-list"></ul>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Clear Statistics Confirmation Dialog -->
+  <dialog id="clearStatsDialog" class="confirm-dialog" closedby="any" aria-labelledby="clearStatsTitle">
+    <h1 id="clearStatsTitle" class="confirm-title">Clear all statistics?</h1>
+    <p class="confirm-copy">This permanently removes cumulative player stats, team stats, and recent game history on this device.</p>
+    <form method="dialog" class="confirm-actions">
+      <button type="submit" value="cancel" class="secondary-pill-btn" autofocus>Cancel</button>
+      <button type="submit" value="confirm" class="danger-pill-btn">Clear Stats</button>
+    </form>
+  </dialog>
+
   <!-- Winner Celebration Dialog -->
   <dialog id="winnerDialog" class="confirm-dialog winner-dialog" closedby="any" aria-labelledby="winnerTitle">
     <p class="winner-kicker">Game Over</p>
     <h1 id="winnerTitle" class="winner-title">Blue Wins!</h1>
     <p id="winnerScore" class="winner-score">11 – 8</p>
     <p id="winnerMeta" class="confirm-copy">Doubles · 08:42</p>
+    <ul id="winnerGamesPlayed" class="winner-player-games" aria-label="Cumulative games played by each player"></ul>
     <div class="winner-actions">
       <button type="button" id="winnerRematchBtn" class="primary-pill-btn">Swap &amp; Rematch</button>
       <button type="button" id="winnerNewBtn" class="secondary-pill-btn">New Game</button>
+      <button type="button" id="winnerViewStatsBtn" class="text-action-btn">View Statistics</button>
       <button type="button" id="winnerUndoBtn" class="text-action-btn">Undo last point</button>
     </div>
   </dialog>

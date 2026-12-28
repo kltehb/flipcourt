@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = 'flipcourt_state_v1';
   const ROSTER_KEY = 'flipcourt_roster_v1';
+  const STATS_KEY = 'flipcourt_stats_v1';
 
   const TEAM_COLORS = [
     { id: 'blue', name: 'Blue', hex: '#1d63ff', dark: '#0f3da8', ink: '#ffffff', aliases: ['blue', 'blew', 'blu', 'boo'] },
@@ -36,11 +37,14 @@
     timerRunning: false,
     timerPaused: false,
     gameOver: false,
-    winnerTeam: null
+    winnerTeam: null,
+    currentGameStatsRecorded: false,
+    lastGameRecordId: null
   };
 
   let state = loadState();
   let roster = loadRoster();
+  let stats = loadStats();
   let history = [];
   let timerInterval = null;
   let audioCtx = null;
@@ -53,6 +57,9 @@
   let voiceActive = false;
   let voiceRestartTimer = null;
   let lastVoiceTriggerAt = 0;
+  let lastVoiceCommandKey = '';
+  let speakingUntil = 0;
+  const consumedTokensByResult = new Map();
   let hudResetTimer = null;
   const flipTimers = [null, null];
 
@@ -60,6 +67,7 @@
   const el = {
     announcer: document.getElementById('announcer'),
     formatBadge: document.getElementById('formatBadge'),
+    statsBtn: document.getElementById('statsBtn'),
     timerBtn: document.getElementById('timerBtn'),
     timerValue: document.getElementById('timerValue'),
     serverCallout: document.getElementById('serverCallout'),
@@ -74,6 +82,8 @@
     settingsDialog: document.getElementById('settingsDialog'),
     rosterDialog: document.getElementById('rosterDialog'),
     resetDialog: document.getElementById('resetDialog'),
+    statsDialog: document.getElementById('statsDialog'),
+    clearStatsDialog: document.getElementById('clearStatsDialog'),
     winnerDialog: document.getElementById('winnerDialog'),
     teamConfigContainer: document.getElementById('teamConfigContainer'),
     shuffleTeamsBtn: document.getElementById('shuffleTeamsBtn'),
@@ -89,6 +99,7 @@
     savedRosterList: document.getElementById('savedRosterList'),
     openContactsBtn: document.getElementById('openContactsBtn'),
     openWhatsAppBtn: document.getElementById('openWhatsAppBtn'),
+    openStatsFromSettingsBtn: document.getElementById('openStatsFromSettingsBtn'),
     vcfFileInput: document.getElementById('vcfFileInput'),
     waFileInput: document.getElementById('waFileInput'),
     rosterTitle: document.getElementById('rosterTitle'),
@@ -103,11 +114,18 @@
     manualAddBtn: document.getElementById('manualAddBtn'),
     pickerStatus: document.getElementById('pickerStatus'),
     pickerRosterList: document.getElementById('pickerRosterList'),
+    statsSummaryCards: document.getElementById('statsSummaryCards'),
+    playerStatsContainer: document.getElementById('playerStatsContainer'),
+    teamStatsContainer: document.getElementById('teamStatsContainer'),
+    recentGamesList: document.getElementById('recentGamesList'),
+    clearStatsBtn: document.getElementById('clearStatsBtn'),
     winnerTitle: document.getElementById('winnerTitle'),
     winnerScore: document.getElementById('winnerScore'),
     winnerMeta: document.getElementById('winnerMeta'),
+    winnerGamesPlayed: document.getElementById('winnerGamesPlayed'),
     winnerRematchBtn: document.getElementById('winnerRematchBtn'),
     winnerNewBtn: document.getElementById('winnerNewBtn'),
+    winnerViewStatsBtn: document.getElementById('winnerViewStatsBtn'),
     winnerUndoBtn: document.getElementById('winnerUndoBtn')
   };
 
@@ -124,7 +142,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return cloneState(DEFAULT_STATE);
       const parsed = JSON.parse(raw);
-      return {
+      const loaded = {
         ...cloneState(DEFAULT_STATE),
         ...parsed,
         teams: [
@@ -132,9 +150,316 @@
           { ...DEFAULT_STATE.teams[1], ...(parsed.teams?.[1] || {}) }
         ]
       };
+      // Enforce distinct team colors
+      if (loaded.teams[0].colorId === loaded.teams[1].colorId) {
+        const alt = TEAM_COLORS.find((c) => c.id !== loaded.teams[0].colorId);
+        if (alt) loaded.teams[1].colorId = alt.id;
+      }
+      return loaded;
     } catch {
       return cloneState(DEFAULT_STATE);
     }
+  }
+
+  function loadStats() {
+    try {
+      const raw = localStorage.getItem(STATS_KEY);
+      if (!raw) return { games: [], teams: {}, players: {} };
+      const parsed = JSON.parse(raw);
+      return {
+        games: Array.isArray(parsed.games) ? parsed.games : [],
+        teams: parsed.teams && typeof parsed.teams === 'object' ? parsed.teams : {},
+        players: parsed.players && typeof parsed.players === 'object' ? parsed.players : {}
+      };
+    } catch {
+      return { games: [], teams: {}, players: {} };
+    }
+  }
+
+  function saveStats() {
+    try {
+      localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }
+
+  function getActiveTeamPlayers(teamIdx) {
+    const count = state.playMode === 'singles' ? 1 : 2;
+    const team = state.teams[teamIdx];
+    const list = [];
+    for (let i = 0; i < count; i++) {
+      const fallback = `Player ${teamIdx * 2 + i + 1}`;
+      list.push(cleanPlayerName(team.players[i] || fallback) || fallback);
+    }
+    return list;
+  }
+
+  function recordGameStats(winnerTeamIdx) {
+    if (state.currentGameStatsRecorded) return null;
+    const t0Color = getColor(state.teams[0].colorId);
+    const t1Color = getColor(state.teams[1].colorId);
+    const t0Players = getActiveTeamPlayers(0);
+    const t1Players = getActiveTeamPlayers(1);
+    const s0 = state.teams[0].score;
+    const s1 = state.teams[1].score;
+    const recordId = `g_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+    const record = {
+      id: recordId,
+      timestamp: Date.now(),
+      playMode: state.playMode,
+      targetScore: state.targetScore,
+      durationSec: state.timerSeconds,
+      winnerTeam: winnerTeamIdx,
+      teams: [
+        { colorId: t0Color.id, name: t0Color.name, players: t0Players, score: s0, won: winnerTeamIdx === 0 },
+        { colorId: t1Color.id, name: t1Color.name, players: t1Players, score: s1, won: winnerTeamIdx === 1 }
+      ]
+    };
+
+    // Update cumulative team stats (by color)
+    record.teams.forEach((teamRec, idx) => {
+      const oppRec = record.teams[idx === 0 ? 1 : 0];
+      if (!stats.teams[teamRec.colorId]) {
+        stats.teams[teamRec.colorId] = {
+          colorId: teamRec.colorId,
+          name: teamRec.name,
+          games: 0,
+          wins: 0,
+          losses: 0,
+          pointsFor: 0,
+          pointsAgainst: 0
+        };
+      }
+      const ts = stats.teams[teamRec.colorId];
+      ts.name = teamRec.name;
+      ts.games += 1;
+      if (teamRec.won) ts.wins += 1;
+      else ts.losses += 1;
+      ts.pointsFor += teamRec.score;
+      ts.pointsAgainst += oppRec.score;
+
+      // Update cumulative player stats (by normalized player name)
+      teamRec.players.forEach((playerName) => {
+        const key = playerName.toLowerCase();
+        if (!stats.players[key]) {
+          stats.players[key] = {
+            name: playerName,
+            games: 0,
+            wins: 0,
+            losses: 0,
+            pointsFor: 0,
+            pointsAgainst: 0
+          };
+        }
+        const ps = stats.players[key];
+        ps.name = playerName;
+        ps.games += 1;
+        if (teamRec.won) ps.wins += 1;
+        else ps.losses += 1;
+        ps.pointsFor += teamRec.score;
+        ps.pointsAgainst += oppRec.score;
+      });
+    });
+
+    stats.games.unshift(record);
+    if (stats.games.length > 50) stats.games.length = 50;
+    state.currentGameStatsRecorded = true;
+    state.lastGameRecordId = recordId;
+    saveStats();
+    return record;
+  }
+
+  function revertLastGameStats() {
+    if (!state.currentGameStatsRecorded || !state.lastGameRecordId) return;
+    const idx = stats.games.findIndex((g) => g.id === state.lastGameRecordId);
+    if (idx === -1) {
+      state.currentGameStatsRecorded = false;
+      state.lastGameRecordId = null;
+      return;
+    }
+    const record = stats.games.splice(idx, 1)[0];
+    record.teams.forEach((teamRec, tIdx) => {
+      const oppRec = record.teams[tIdx === 0 ? 1 : 0];
+      const ts = stats.teams[teamRec.colorId];
+      if (ts) {
+        ts.games = Math.max(0, ts.games - 1);
+        if (teamRec.won) ts.wins = Math.max(0, ts.wins - 1);
+        else ts.losses = Math.max(0, ts.losses - 1);
+        ts.pointsFor = Math.max(0, ts.pointsFor - teamRec.score);
+        ts.pointsAgainst = Math.max(0, ts.pointsAgainst - oppRec.score);
+        if (ts.games === 0) delete stats.teams[teamRec.colorId];
+      }
+      teamRec.players.forEach((playerName) => {
+        const key = playerName.toLowerCase();
+        const ps = stats.players[key];
+        if (ps) {
+          ps.games = Math.max(0, ps.games - 1);
+          if (teamRec.won) ps.wins = Math.max(0, ps.wins - 1);
+          else ps.losses = Math.max(0, ps.losses - 1);
+          ps.pointsFor = Math.max(0, ps.pointsFor - teamRec.score);
+          ps.pointsAgainst = Math.max(0, ps.pointsAgainst - oppRec.score);
+          if (ps.games === 0) delete stats.players[key];
+        }
+      });
+    });
+    state.currentGameStatsRecorded = false;
+    state.lastGameRecordId = null;
+    saveStats();
+  }
+
+  function getMatchPlayerGamesList() {
+    const names = [...getActiveTeamPlayers(0), ...getActiveTeamPlayers(1)];
+    return names.map((name) => {
+      const ps = stats.players[name.toLowerCase()];
+      return { name, games: ps ? ps.games : 0 };
+    });
+  }
+
+  function renderStatsDialog() {
+    const totalGames = stats.games.length;
+    const totalPoints = stats.games.reduce((sum, g) => sum + g.teams[0].score + g.teams[1].score, 0);
+    const totalPlayers = Object.keys(stats.players).length;
+
+    el.statsSummaryCards.innerHTML = '';
+    [
+      { label: 'Games', value: totalGames },
+      { label: 'Points', value: totalPoints },
+      { label: 'Players', value: totalPlayers }
+    ].forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'stat-summary-card';
+      const val = document.createElement('span');
+      val.className = 'stat-summary-value';
+      val.textContent = String(item.value);
+      const lbl = document.createElement('span');
+      lbl.className = 'stat-summary-label';
+      lbl.textContent = item.label;
+      card.append(val, lbl);
+      el.statsSummaryCards.appendChild(card);
+    });
+
+    // Players table
+    const playerRows = Object.values(stats.players).sort((a, b) => {
+      if (b.wins !== a.wins) return b.wins - a.wins;
+      if (b.games !== a.games) return b.games - a.games;
+      return a.name.localeCompare(b.name);
+    });
+    renderStatsTable(el.playerStatsContainer, 'Player', playerRows, false, 'No completed games yet. Finish a game to track player stats.');
+
+    // Teams table
+    const teamRows = Object.values(stats.teams).sort((a, b) => {
+      if (b.wins !== a.wins) return b.wins - a.wins;
+      if (b.games !== a.games) return b.games - a.games;
+      return a.name.localeCompare(b.name);
+    });
+    renderStatsTable(el.teamStatsContainer, 'Team', teamRows, true, 'No completed games yet. Finish a game to track team stats.');
+
+    // Recent games
+    el.recentGamesList.innerHTML = '';
+    if (stats.games.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'stats-empty';
+      li.textContent = 'Finished games will appear here.';
+      el.recentGamesList.appendChild(li);
+      return;
+    }
+
+    stats.games.slice(0, 12).forEach((game) => {
+      const li = document.createElement('li');
+      li.className = 'recent-game-item';
+      const info = document.createElement('div');
+      info.className = 'recent-game-info';
+
+      const matchup = document.createElement('span');
+      matchup.className = 'recent-game-matchup';
+      const winner = game.teams[game.winnerTeam];
+      const loser = game.teams[game.winnerTeam === 0 ? 1 : 0];
+      matchup.textContent = `${winner.name} def. ${loser.name}`;
+
+      const meta = document.createElement('span');
+      meta.className = 'recent-game-meta';
+      const dateStr = new Date(game.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      const modeStr = game.playMode === 'singles' ? 'Singles' : 'Doubles';
+      meta.textContent = `${dateStr} · ${modeStr} · ${winner.players.join(' & ')} vs ${loser.players.join(' & ')}`;
+
+      info.append(matchup, meta);
+
+      const scoreEl = document.createElement('span');
+      scoreEl.className = 'recent-game-score';
+      scoreEl.textContent = `${winner.score}–${loser.score}`;
+
+      li.append(info, scoreEl);
+      el.recentGamesList.appendChild(li);
+    });
+  }
+
+  function renderStatsTable(container, firstHeader, rows, isTeam, emptyText) {
+    container.innerHTML = '';
+    if (rows.length === 0) {
+      const p = document.createElement('p');
+      p.className = 'stats-empty';
+      p.textContent = emptyText;
+      container.appendChild(p);
+      return;
+    }
+
+    const table = document.createElement('table');
+    table.className = 'stats-table';
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    [firstHeader, 'G', 'W', 'L', 'Win%', 'PF–PA'].forEach((label) => {
+      const th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = label;
+      headRow.appendChild(th);
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    rows.forEach((row) => {
+      const tr = document.createElement('tr');
+
+      const nameTd = document.createElement('td');
+      if (isTeam) {
+        const wrap = document.createElement('span');
+        wrap.className = 'stats-team-cell';
+        const dot = document.createElement('span');
+        dot.className = 'dot-chip';
+        dot.style.background = getColor(row.colorId).hex;
+        dot.setAttribute('aria-hidden', 'true');
+        const txt = document.createElement('span');
+        txt.textContent = row.name;
+        wrap.append(dot, txt);
+        nameTd.appendChild(wrap);
+      } else {
+        nameTd.textContent = row.name;
+      }
+
+      const winPct = row.games > 0 ? Math.round((row.wins / row.games) * 100) : 0;
+      [
+        nameTd,
+        String(row.games),
+        String(row.wins),
+        String(row.losses),
+        `${winPct}%`,
+        `${row.pointsFor}–${row.pointsAgainst}`
+      ].forEach((cellVal, idx) => {
+        if (idx === 0) {
+          tr.appendChild(cellVal);
+          return;
+        }
+        const td = document.createElement('td');
+        td.textContent = cellVal;
+        tr.appendChild(td);
+      });
+
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    container.appendChild(table);
   }
 
   function saveState() {
@@ -299,6 +624,18 @@
       utter.rate = 1.06;
       utter.pitch = 1.0;
       utter.volume = 1.0;
+      // Mute voice trigger matching while speaking (plus brief tail) to avoid speaker self-echo
+      const estMs = Math.min(8000, Math.max(1500, text.length * 75));
+      speakingUntil = Math.max(speakingUntil, Date.now() + estMs);
+      utter.onstart = () => {
+        speakingUntil = Math.max(speakingUntil, Date.now() + estMs);
+      };
+      utter.onend = () => {
+        speakingUntil = Date.now() + 650;
+      };
+      utter.onerror = () => {
+        speakingUntil = Date.now() + 300;
+      };
       window.speechSynthesis.speak(utter);
     } catch {
       // Speech synthesis unavailable
@@ -430,8 +767,13 @@
         'aria-label',
         `${color.name} team score ${team.score}. Tap to add 1 point.`
       );
-      const minusBtn = panel.querySelector('.minus-btn');
+      const minusBtn = panel.querySelector('.step-btn-minus');
       minusBtn.setAttribute('aria-label', `Subtract 1 point from ${color.name} team`);
+      minusBtn.disabled = team.score <= 0;
+
+      const plusBtn = panel.querySelector('.step-btn-plus');
+      plusBtn.setAttribute('aria-label', `Add 1 point to ${color.name} team`);
+      plusBtn.disabled = state.gameOver;
 
       if (prevScoresByTeam && prevScoresByTeam[teamIdx] !== team.score) {
         animateCardFlip(slot, prevScoresByTeam[teamIdx], team.score);
@@ -532,12 +874,15 @@
     if (hasWon(teamIdx)) {
       state.gameOver = true;
       state.winnerTeam = teamIdx;
+      recordGameStats(teamIdx);
       renderScoreboard(prev);
       saveState();
-      const msg = `${color.name} wins ${state.teams[teamIdx].score} to ${state.teams[oppIdx].score}!`;
+      const playerGames = getMatchPlayerGamesList();
+      const gamesPhrase = playerGames.map((p) => `${p.name} ${p.games}`).join(', ');
+      const msg = `${color.name} wins ${state.teams[teamIdx].score} to ${state.teams[oppIdx].score}! Cumulative games played: ${gamesPhrase}.`;
       speakText(msg);
       announce(msg);
-      showWinnerModal(teamIdx);
+      showWinnerModal(teamIdx, playerGames);
       return;
     }
 
@@ -554,6 +899,9 @@
 
   function decrementPoint(teamIdx) {
     if (state.teams[teamIdx].score <= 0) return;
+    if (state.gameOver) {
+      revertLastGameStats();
+    }
     const prev = [state.teams[0].score, state.teams[1].score];
     pushHistory();
     state.teams[teamIdx].score -= 1;
@@ -564,11 +912,17 @@
     renderScoreboard(prev);
     saveState();
     const color = getColor(state.teams[teamIdx].colorId);
-    announce(`Removed 1 point from ${color.name}. Now ${state.teams[teamIdx].score}.`);
+    const oppIdx = teamIdx === 0 ? 1 : 0;
+    const spoken = `${color.name}, ${state.teams[teamIdx].score} to ${state.teams[oppIdx].score}`;
+    speakText(spoken);
+    announce(`Removed 1 point from ${color.name}. Score ${state.teams[teamIdx].score} to ${state.teams[oppIdx].score}.`);
   }
 
   function undoLastPoint() {
     if (history.length === 0) return;
+    if (state.gameOver) {
+      revertLastGameStats();
+    }
     const prevScores = [state.teams[0].score, state.teams[1].score];
     const snap = history.pop();
     state.teams = snap.teams;
@@ -605,6 +959,8 @@
     state.timerPaused = false;
     state.gameOver = false;
     state.winnerTeam = null;
+    state.currentGameStatsRecorded = false;
+    state.lastGameRecordId = null;
     if (el.winnerDialog.open) el.winnerDialog.close();
     if (hudResetTimer) {
       clearTimeout(hudResetTimer);
@@ -618,7 +974,7 @@
     announce('Game reset to 0 to 0.');
   }
 
-  function showWinnerModal(teamIdx) {
+  function showWinnerModal(teamIdx, playerGames = null) {
     const color = getColor(teamIdx === 0 ? state.teams[0].colorId : state.teams[1].colorId);
     const oppIdx = teamIdx === 0 ? 1 : 0;
     el.winnerTitle.textContent = `${color.name} Wins!`;
@@ -626,6 +982,16 @@
     el.winnerScore.textContent = `${state.teams[teamIdx].score} – ${state.teams[oppIdx].score}`;
     const modeLabel = state.playMode === 'singles' ? 'Singles' : 'Doubles';
     el.winnerMeta.textContent = `${modeLabel} · ${getPlayersLabel(state.teams[teamIdx])} · ${formatTime(state.timerSeconds)}`;
+
+    const list = playerGames || getMatchPlayerGamesList();
+    el.winnerGamesPlayed.innerHTML = '';
+    list.forEach((p) => {
+      const li = document.createElement('li');
+      li.className = 'winner-player-chip';
+      li.textContent = `${p.name}: ${p.games} ${p.games === 1 ? 'game' : 'games'}`;
+      el.winnerGamesPlayed.appendChild(li);
+    });
+
     el.winnerDialog.showModal();
   }
 
@@ -709,15 +1075,28 @@
     return null;
   }
 
+  function getVoiceCommandKey(match) {
+    if (!match) return '';
+    return match.type === 'point' ? `point:${match.teamIdx}` : match.type;
+  }
+
   function executeVoiceTranscript(transcript, bypassCooldown = false) {
     const match = matchVoiceCommand(transcript);
     if (!match) return false;
 
     const now = Date.now();
-    if (!bypassCooldown && now - lastVoiceTriggerAt < 1450) {
-      return false;
+    const cmdKey = getVoiceCommandKey(match);
+    if (!bypassCooldown) {
+      // Prevent iOS Safari interim + final (or duplicate split results) from double-scoring one callout
+      if (cmdKey === lastVoiceCommandKey && now - lastVoiceTriggerAt < 2600) {
+        return false;
+      }
+      if (now - lastVoiceTriggerAt < 900) {
+        return false;
+      }
     }
     lastVoiceTriggerAt = now;
+    lastVoiceCommandKey = cmdKey;
 
     if (match.type === 'point') {
       scorePoint(match.teamIdx, 'voice');
@@ -741,6 +1120,16 @@
     return true;
   }
 
+  function tokenizeTranscript(text) {
+    return String(text || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .split(' ')
+      .filter(Boolean);
+  }
+
   function startVoice() {
     if (!SpeechRec) {
       el.voiceHud.hidden = false;
@@ -752,6 +1141,7 @@
 
     if (voiceActive) return;
     voiceActive = true;
+    consumedTokensByResult.clear();
     el.voiceBtn.setAttribute('aria-pressed', 'true');
     el.voiceBtnLabel.textContent = 'On';
     el.voiceHud.hidden = false;
@@ -764,20 +1154,52 @@
     recognition.interimResults = true;
     recognition.maxAlternatives = 3;
 
+    recognition.onstart = () => {
+      consumedTokensByResult.clear();
+    };
+
     recognition.onresult = (event) => {
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
-        // Check alternatives for higher color-word recall
-        let handled = false;
+        const primaryTranscript = result[0]?.transcript || '';
+        const primaryTokens = tokenizeTranscript(primaryTranscript);
+        const alreadyConsumed = consumedTokensByResult.get(i) || 0;
+
+        // Ignore microphone echo while the app is speaking score announcements aloud
+        if (Date.now() < speakingUntil) {
+          if (result.isFinal) {
+            consumedTokensByResult.set(i, primaryTokens.length);
+          }
+          continue;
+        }
+
+        // Nothing new spoken in this result slot (blocks Safari interim -> final duplicate firing)
+        if (primaryTokens.length <= alreadyConsumed) {
+          continue;
+        }
+
+        let matched = false;
+        // Prefer primary hypothesis first; only inspect alternatives on unconsumed tail words
         for (let a = 0; a < result.length; a++) {
-          const phrase = result[a].transcript;
-          if (executeVoiceTranscript(phrase, false)) {
-            handled = true;
+          const altTokens = tokenizeTranscript(result[a]?.transcript || '');
+          const tailTokens = altTokens.slice(alreadyConsumed);
+          if (tailTokens.length === 0) continue;
+          const tailPhrase = tailTokens.join(' ');
+          const cmd = matchVoiceCommand(tailPhrase);
+          if (cmd) {
+            consumedTokensByResult.set(i, Math.max(primaryTokens.length, altTokens.length));
+            executeVoiceTranscript(tailPhrase, false);
+            matched = true;
             break;
           }
         }
-        if (!handled && result[0]?.transcript) {
-          const snippet = result[0].transcript.trim().slice(-28);
+
+        if (result.isFinal && !matched) {
+          consumedTokensByResult.set(i, primaryTokens.length);
+        }
+
+        if (!matched && primaryTranscript) {
+          const snippet = primaryTranscript.trim().slice(-28);
           if (snippet && Date.now() - lastVoiceTriggerAt > 1500) {
             el.voiceHud.dataset.state = 'listening';
             el.voiceHudText.textContent = `Heard: “${snippet}”`;
@@ -869,18 +1291,23 @@
       swatchGrid.setAttribute('aria-label', `Team ${tIdx + 1} color`);
 
       TEAM_COLORS.forEach((swatch) => {
+        const otherIdx = tIdx === 0 ? 1 : 0;
+        const isTakenByOther = state.teams[otherIdx].colorId === swatch.id;
+        const isSelected = team.colorId === swatch.id;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'swatch-btn';
-        btn.setAttribute('aria-pressed', String(team.colorId === swatch.id));
-        btn.setAttribute('aria-label', `Select ${swatch.name} for Team ${tIdx + 1}`);
-        btn.innerHTML = `<span class="swatch-circle" style="background:${swatch.hex}" aria-hidden="true"></span><span>${swatch.name}</span>`;
+        btn.disabled = isTakenByOther;
+        btn.setAttribute('aria-pressed', String(isSelected));
+        btn.setAttribute(
+          'aria-label',
+          isTakenByOther
+            ? `${swatch.name} already selected for Team ${otherIdx + 1}`
+            : `Select ${swatch.name} for Team ${tIdx + 1}`
+        );
+        btn.innerHTML = `<span class="swatch-circle" style="background:${swatch.hex}" aria-hidden="true"></span><span>${swatch.name}</span>${isTakenByOther ? `<span class="swatch-status">Team ${otherIdx + 1}</span>` : ''}`;
         btn.addEventListener('click', () => {
-          const otherIdx = tIdx === 0 ? 1 : 0;
-          if (state.teams[otherIdx].colorId === swatch.id) {
-            // Auto-swap opposing team color so voice commands never collide
-            state.teams[otherIdx].colorId = team.colorId;
-          }
+          if (state.teams[otherIdx].colorId === swatch.id) return;
           team.colorId = swatch.id;
           saveState();
           renderScoreboard();
@@ -1168,9 +1595,37 @@
   function bindEvents() {
     for (let slot = 0; slot < 2; slot++) {
       bindScoreGestures(slot);
-      const minusBtn = document.querySelector(`.minus-btn[data-slot="${slot}"]`);
+      const minusBtn = document.querySelector(`.step-btn-minus[data-slot="${slot}"]`);
       minusBtn.addEventListener('click', () => decrementPoint(slotToTeamIndex(slot)));
+      const plusBtn = document.querySelector(`.step-btn-plus[data-slot="${slot}"]`);
+      plusBtn.addEventListener('click', () => scorePoint(slotToTeamIndex(slot), 'button'));
     }
+
+    el.statsBtn.addEventListener('click', () => {
+      renderStatsDialog();
+      el.statsDialog.showModal();
+    });
+
+    el.openStatsFromSettingsBtn.addEventListener('click', () => {
+      el.settingsDialog.close();
+      renderStatsDialog();
+      el.statsDialog.showModal();
+    });
+
+    el.clearStatsBtn.addEventListener('click', () => el.clearStatsDialog.showModal());
+
+    el.clearStatsDialog.addEventListener('close', () => {
+      if (el.clearStatsDialog.returnValue === 'confirm') {
+        stats = { games: [], teams: {}, players: {} };
+        state.currentGameStatsRecorded = false;
+        state.lastGameRecordId = null;
+        saveStats();
+        saveState();
+        renderStatsDialog();
+        announce('All statistics cleared.');
+      }
+      el.clearStatsDialog.returnValue = '';
+    });
 
     el.timerBtn.addEventListener('click', () => {
       if (state.gameOver) return;
@@ -1343,6 +1798,11 @@
 
     el.winnerRematchBtn.addEventListener('click', () => resetGame(true));
     el.winnerNewBtn.addEventListener('click', () => resetGame(false));
+    el.winnerViewStatsBtn.addEventListener('click', () => {
+      el.winnerDialog.close();
+      renderStatsDialog();
+      el.statsDialog.showModal();
+    });
     el.winnerUndoBtn.addEventListener('click', undoLastPoint);
 
     // Keyboard shortcuts (great for Bluetooth presenter remotes or Mac preview)

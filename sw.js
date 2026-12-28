@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flipcourt-v2';
+const CACHE_NAME = 'flipcourt-v4';
 const ASSETS = [
   './',
   './index.html',
