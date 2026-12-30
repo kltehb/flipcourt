@@ -23,6 +23,7 @@
     targetScore: 11,     // 11 | 15
     winByTwo: true,
     sideOutMode: false,
+    minusPosition: 'right', // 'left' | 'right' in portrait mode
     speakScore: true,
     clickSound: true,
     requireWakeWord: false,
@@ -32,6 +33,7 @@
       { colorId: 'red', players: ['Player 3', 'Player 4'], score: 0 }
     ],
     servingTeam: 0,
+    lastScoringTeam: null,
     serverNum: 2, // pickleball starts 0-0-2 in doubles
     timerSeconds: 0,
     timerRunning: false,
@@ -66,6 +68,7 @@
   // DOM References
   const el = {
     announcer: document.getElementById('announcer'),
+    scoreboard: document.querySelector('.scoreboard'),
     formatBadge: document.getElementById('formatBadge'),
     statsBtn: document.getElementById('statsBtn'),
     timerBtn: document.getElementById('timerBtn'),
@@ -84,6 +87,8 @@
     resetDialog: document.getElementById('resetDialog'),
     statsDialog: document.getElementById('statsDialog'),
     clearStatsDialog: document.getElementById('clearStatsDialog'),
+    startupStatsDialog: document.getElementById('startupStatsDialog'),
+    startupStatsCopy: document.getElementById('startupStatsCopy'),
     winnerDialog: document.getElementById('winnerDialog'),
     teamConfigContainer: document.getElementById('teamConfigContainer'),
     shuffleTeamsBtn: document.getElementById('shuffleTeamsBtn'),
@@ -742,9 +747,20 @@
   }
 
   // Core Rendering
+  function clearAllStats() {
+    stats = { games: [], teams: {}, players: {} };
+    state.currentGameStatsRecorded = false;
+    state.lastGameRecordId = null;
+    saveStats();
+    saveState();
+    if (el.statsDialog.open) renderStatsDialog();
+    announce('All statistics cleared.');
+  }
+
   function renderScoreboard(prevScoresByTeam = null) {
     const modeLabel = state.playMode === 'singles' ? 'Singles' : 'Doubles';
     el.formatBadge.textContent = `${modeLabel} · To ${state.targetScore}`;
+    el.scoreboard.dataset.minusPos = state.minusPosition === 'left' ? 'left' : 'right';
 
     for (let slot = 0; slot < 2; slot++) {
       const teamIdx = slotToTeamIndex(slot);
@@ -767,7 +783,7 @@
         'aria-label',
         `${color.name} team score ${team.score}. Tap to add 1 point.`
       );
-      const minusBtn = panel.querySelector('.step-btn-minus');
+      const minusBtn = panel.querySelector('.corner-minus-btn');
       minusBtn.setAttribute('aria-label', `Subtract 1 point from ${color.name} team`);
       minusBtn.disabled = team.score <= 0;
 
@@ -786,6 +802,14 @@
       const stateBadge = document.getElementById(`stateBadge${slot}`);
       stateBadge.hidden = !gp;
       stateBadge.textContent = 'Game Point';
+
+      // Highlight the team that should serve next with a ring around its score card
+      const shouldShowRing = !state.gameOver && (
+        state.sideOutMode
+          ? state.servingTeam === teamIdx
+          : state.lastScoringTeam === teamIdx
+      );
+      panel.dataset.serving = String(shouldShowRing);
 
       const serveBadge = document.getElementById(`serveBadge${slot}`);
       const isServing = state.sideOutMode && state.servingTeam === teamIdx;
@@ -829,6 +853,7 @@
     history.push(cloneState({
       teams: state.teams,
       servingTeam: state.servingTeam,
+      lastScoringTeam: state.lastScoringTeam,
       serverNum: state.serverNum,
       gameOver: state.gameOver,
       winnerTeam: state.winnerTeam
@@ -848,6 +873,7 @@
     }
 
     state.teams[teamIdx].score += 1;
+    state.lastScoringTeam = teamIdx;
 
     // Simple rally mode awards point on every win; if side-out indicator enabled, track server switch
     if (state.sideOutMode && teamIdx !== state.servingTeam) {
@@ -927,6 +953,7 @@
     const snap = history.pop();
     state.teams = snap.teams;
     state.servingTeam = snap.servingTeam;
+    state.lastScoringTeam = snap.lastScoringTeam ?? null;
     state.serverNum = snap.serverNum;
     state.gameOver = snap.gameOver;
     state.winnerTeam = snap.winnerTeam;
@@ -953,6 +980,7 @@
     state.teams[0].score = 0;
     state.teams[1].score = 0;
     state.servingTeam = 0;
+    state.lastScoringTeam = null;
     state.serverNum = state.playMode === 'doubles' ? 2 : 1;
     state.timerSeconds = 0;
     state.timerRunning = false;
@@ -1379,6 +1407,8 @@
     if (modeInput) modeInput.checked = true;
     const targetInput = document.querySelector(`input[name="targetScore"][value="${state.targetScore}"]`);
     if (targetInput) targetInput.checked = true;
+    const minusPosInput = document.querySelector(`input[name="minusPosition"][value="${state.minusPosition === 'left' ? 'left' : 'right'}"]`);
+    if (minusPosInput) minusPosInput.checked = true;
     el.winByTwoToggle.checked = state.winByTwo;
     el.sideOutToggle.checked = state.sideOutMode;
     el.speakScoreToggle.checked = state.speakScore;
@@ -1595,7 +1625,7 @@
   function bindEvents() {
     for (let slot = 0; slot < 2; slot++) {
       bindScoreGestures(slot);
-      const minusBtn = document.querySelector(`.step-btn-minus[data-slot="${slot}"]`);
+      const minusBtn = document.querySelector(`.corner-minus-btn[data-slot="${slot}"]`);
       minusBtn.addEventListener('click', () => decrementPoint(slotToTeamIndex(slot)));
       const plusBtn = document.querySelector(`.step-btn-plus[data-slot="${slot}"]`);
       plusBtn.addEventListener('click', () => scorePoint(slotToTeamIndex(slot), 'button'));
@@ -1616,15 +1646,16 @@
 
     el.clearStatsDialog.addEventListener('close', () => {
       if (el.clearStatsDialog.returnValue === 'confirm') {
-        stats = { games: [], teams: {}, players: {} };
-        state.currentGameStatsRecorded = false;
-        state.lastGameRecordId = null;
-        saveStats();
-        saveState();
-        renderStatsDialog();
-        announce('All statistics cleared.');
+        clearAllStats();
       }
       el.clearStatsDialog.returnValue = '';
+    });
+
+    el.startupStatsDialog.addEventListener('close', () => {
+      if (el.startupStatsDialog.returnValue === 'reset') {
+        clearAllStats();
+      }
+      el.startupStatsDialog.returnValue = '';
     });
 
     el.timerBtn.addEventListener('click', () => {
@@ -1684,6 +1715,14 @@
       state.sideOutMode = e.target.checked;
       saveState();
       renderScoreboard();
+    });
+
+    document.querySelectorAll('input[name="minusPosition"]').forEach((radio) => {
+      radio.addEventListener('change', (e) => {
+        state.minusPosition = e.target.value === 'left' ? 'left' : 'right';
+        saveState();
+        renderScoreboard();
+      });
     });
 
     el.speakScoreToggle.addEventListener('change', (e) => {
@@ -1833,4 +1872,17 @@
   installDialogLightDismissFallback();
   bindEvents();
   renderScoreboard();
+
+  // Prompt to reset cumulative statistics on app startup when previous stats exist
+  const hasSavedStats =
+    stats.games.length > 0 ||
+    Object.keys(stats.players).length > 0 ||
+    Object.keys(stats.teams).length > 0;
+  if (hasSavedStats && el.startupStatsDialog) {
+    const count = stats.games.length;
+    el.startupStatsCopy.textContent = count > 0
+      ? `You have ${count} saved ${count === 1 ? 'game' : 'games'} from an earlier session. Reset statistics so they do not carry over?`
+      : 'Reset cumulative game statistics so previous games do not carry over to this session?';
+    el.startupStatsDialog.showModal();
+  }
 })();

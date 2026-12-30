@@ -55,9 +55,6 @@
             </span>
             <span class="state-badge" id="stateBadge0" hidden>Game Point</span>
             <div class="step-btn-group">
-              <button type="button" class="step-btn step-btn-minus" data-action="decrement" data-slot="0" aria-label="Subtract 1 point from Blue team">
-                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M5 12h14"/></svg>
-              </button>
               <button type="button" class="step-btn step-btn-plus" data-action="increment-btn" data-slot="0" aria-label="Add 1 point to Blue team">
                 <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
               </button>
@@ -65,21 +62,27 @@
           </div>
         </div>
 
-        <button type="button" class="flip-stage" id="scoreBtn0" data-action="increment" data-slot="0" aria-label="Blue team score 0. Tap to add 1 point.">
-          <div class="binder-rings" aria-hidden="true">
-            <span class="ring"></span>
-            <span class="ring"></span>
-            <span class="ring"></span>
-          </div>
-          <div class="flip-card" id="flipCard0">
-            <div class="card-half card-top" aria-hidden="true"><span class="digit" id="digit0Top">0</span></div>
-            <div class="card-half card-bottom" aria-hidden="true"><span class="digit" id="digit0Bottom">0</span></div>
-            <div class="card-flap card-flap-top" aria-hidden="true"><span class="digit" id="digit0FlapTop">0</span></div>
-            <div class="card-flap card-flap-bottom" aria-hidden="true"><span class="digit" id="digit0FlapBottom">0</span></div>
-            <div class="card-hinge" aria-hidden="true"></div>
-          </div>
-          <span class="tap-hint" aria-hidden="true">Tap or say “<strong id="hintWord0">Blue</strong>”</span>
-        </button>
+        <div class="score-stage-wrap">
+          <button type="button" class="flip-stage" id="scoreBtn0" data-action="increment" data-slot="0" aria-label="Blue team score 0. Tap to add 1 point.">
+            <div class="binder-rings" aria-hidden="true">
+              <span class="ring"></span>
+              <span class="ring"></span>
+              <span class="ring"></span>
+            </div>
+            <div class="flip-card" id="flipCard0">
+              <div class="card-half card-top" aria-hidden="true"><span class="digit" id="digit0Top">0</span></div>
+              <div class="card-half card-bottom" aria-hidden="true"><span class="digit" id="digit0Bottom">0</span></div>
+              <div class="card-flap card-flap-top" aria-hidden="true"><span class="digit" id="digit0FlapTop">0</span></div>
+              <div class="card-flap card-flap-bottom" aria-hidden="true"><span class="digit" id="digit0FlapBottom">0</span></div>
+              <div class="card-hinge" aria-hidden="true"></div>
+            </div>
+            <span class="tap-hint" aria-hidden="true">Tap or say “<strong id="hintWord0">Blue</strong>”</span>
+          </button>
+
+          <button type="button" class="corner-minus-btn" data-action="decrement" data-slot="0" aria-label="Subtract 1 point from Blue team">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" d="M5 12h14"/></svg>
+          </button>
+        </div>
       </section>
 
       <section id="panelSlot1" class="team-panel" data-slot="1" aria-label="Second team panel">
@@ -98,9 +101,6 @@
             </span>
             <span class="state-badge" id="stateBadge1" hidden>Game Point</span>
             <div class="step-btn-group">
-              <button type="button" class="step-btn step-btn-minus" data-action="decrement" data-slot="1" aria-label="Subtract 1 point from Red team">
-                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M5 12h14"/></svg>
-              </button>
               <button type="button" class="step-btn step-btn-plus" data-action="increment-btn" data-slot="1" aria-label="Add 1 point to Red team">
                 <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
               </button>
@@ -108,21 +108,27 @@
           </div>
         </div>
 
-        <button type="button" class="flip-stage" id="scoreBtn1" data-action="increment" data-slot="1" aria-label="Red team score 0. Tap to add 1 point.">
-          <div class="binder-rings" aria-hidden="true">
-            <span class="ring"></span>
-            <span class="ring"></span>
-            <span class="ring"></span>
-          </div>
-          <div class="flip-card" id="flipCard1">
-            <div class="card-half card-top" aria-hidden="true"><span class="digit" id="digit1Top">0</span></div>
-            <div class="card-half card-bottom" aria-hidden="true"><span class="digit" id="digit1Bottom">0</span></div>
-            <div class="card-flap card-flap-top" aria-hidden="true"><span class="digit" id="digit1FlapTop">0</span></div>
-            <div class="card-flap card-flap-bottom" aria-hidden="true"><span class="digit" id="digit1FlapBottom">0</span></div>
-            <div class="card-hinge" aria-hidden="true"></div>
-          </div>
-          <span class="tap-hint" aria-hidden="true">Tap or say “<strong id="hintWord1">Red</strong>”</span>
-        </button>
+        <div class="score-stage-wrap">
+          <button type="button" class="flip-stage" id="scoreBtn1" data-action="increment" data-slot="1" aria-label="Red team score 0. Tap to add 1 point.">
+            <div class="binder-rings" aria-hidden="true">
+              <span class="ring"></span>
+              <span class="ring"></span>
+              <span class="ring"></span>
+            </div>
+            <div class="flip-card" id="flipCard1">
+              <div class="card-half card-top" aria-hidden="true"><span class="digit" id="digit1Top">0</span></div>
+              <div class="card-half card-bottom" aria-hidden="true"><span class="digit" id="digit1Bottom">0</span></div>
+              <div class="card-flap card-flap-top" aria-hidden="true"><span class="digit" id="digit1FlapTop">0</span></div>
+              <div class="card-flap card-flap-bottom" aria-hidden="true"><span class="digit" id="digit1FlapBottom">0</span></div>
+              <div class="card-hinge" aria-hidden="true"></div>
+            </div>
+            <span class="tap-hint" aria-hidden="true">Tap or say “<strong id="hintWord1">Red</strong>”</span>
+          </button>
+
+          <button type="button" class="corner-minus-btn" data-action="decrement" data-slot="1" aria-label="Subtract 1 point from Red team">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" d="M5 12h14"/></svg>
+          </button>
+        </div>
       </section>
     </main>
 
@@ -220,6 +226,21 @@
             </div>
             <input id="sideOutToggle" type="checkbox" class="ios-switch" aria-describedby="sideOutHint">
           </div>
+
+          <fieldset class="control-group">
+            <legend>Minus (−) Button Side (Portrait)</legend>
+            <div class="segmented" role="radiogroup">
+              <label class="seg-option">
+                <input type="radio" name="minusPosition" value="left">
+                <span>Left Thumb</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="minusPosition" value="right" checked>
+                <span>Right Thumb</span>
+              </label>
+            </div>
+            <span class="field-hint">Places the corner − triangle on the left or right edge for easier thumb reach.</span>
+          </fieldset>
         </section>
 
         <section class="settings-section" aria-labelledby="secTeams">
@@ -384,6 +405,16 @@
         </section>
       </div>
     </div>
+  </dialog>
+
+  <!-- Startup Statistics Reset Pop-up -->
+  <dialog id="startupStatsDialog" class="confirm-dialog" closedby="any" aria-labelledby="startupStatsTitle">
+    <h1 id="startupStatsTitle" class="confirm-title">Start a fresh session?</h1>
+    <p id="startupStatsCopy" class="confirm-copy">Reset cumulative game statistics so previous games do not carry over to this session.</p>
+    <form method="dialog" class="confirm-actions">
+      <button type="submit" value="keep" class="secondary-pill-btn">Keep Stats</button>
+      <button type="submit" value="reset" class="danger-pill-btn" autofocus>Reset Stats</button>
+    </form>
   </dialog>
 
   <!-- Clear Statistics Confirmation Dialog -->
