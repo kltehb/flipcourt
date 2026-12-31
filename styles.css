@@ -311,22 +311,25 @@
   }
 
   /* Corner Triangle Minus Button */
+  .team-panel {
+    overflow: hidden;
+  }
+
   .score-stage-wrap {
     position: relative;
     inline-size: 100%;
     block-size: 100%;
     min-block-size: 0;
     border-radius: var(--radius-md);
-    overflow: hidden;
   }
 
   .corner-minus-btn {
     position: absolute;
     z-index: 8;
-    inline-size: 74px;
-    block-size: 74px;
-    min-inline-size: 74px;
-    min-block-size: 74px;
+    inline-size: 68px;
+    block-size: 68px;
+    min-inline-size: 68px;
+    min-block-size: 68px;
     display: flex;
     background: linear-gradient(135deg, #ff5f57 0%, #d92d20 100%);
     color: #ffffff;
@@ -338,8 +341,8 @@
   }
 
   .corner-minus-btn svg {
-    inline-size: 24px;
-    block-size: 24px;
+    inline-size: 22px;
+    block-size: 22px;
     pointer-events: none;
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
   }
@@ -603,6 +606,17 @@
     box-shadow: 0 3px 6px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.85);
   }
 
+  /* Keep status badges on the opposite side of the bottom panel's corner triangle */
+  .scoreboard[data-minus-pos="right"] #panelSlot1 .team-badges {
+    inset-inline-end: auto;
+    inset-inline-start: 0;
+  }
+
+  .scoreboard[data-minus-pos="left"] #panelSlot1 .team-badges {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+  }
+
   .flip-card {
     --card-w: min(78%, 268px);
     --card-h: clamp(140px, 80cqh, 318px);
@@ -611,7 +625,8 @@
     inline-size: var(--card-w);
     block-size: var(--card-h);
     border-radius: var(--radius-card);
-    perspective: 950px;
+    perspective: 720px;
+    transform-style: preserve-3d;
     box-shadow:
       0 18px 34px rgba(0, 0, 0, 0.55),
       0 4px 0 color-mix(in srgb, var(--team-dark) 88%, #000 12%),
@@ -695,31 +710,36 @@
 
   .flip-card.is-flipping .card-flap-top {
     visibility: visible;
-    animation: flap-top-down 240ms cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
+    z-index: 6;
+    animation: flap-top-down 300ms cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
   }
 
   .flip-card.is-flipping .card-flap-bottom {
     visibility: visible;
-    animation: flap-bottom-down 240ms cubic-bezier(0.215, 0.61, 0.355, 1) 220ms forwards;
+    z-index: 6;
+    animation: flap-bottom-down 300ms cubic-bezier(0.215, 0.61, 0.355, 1) 280ms forwards;
   }
 
   .flip-card.is-flipping-reverse .card-flap-bottom {
     visibility: visible;
+    z-index: 6;
     transform: rotateX(0deg);
-    animation: flap-bottom-up 200ms cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
+    animation: flap-bottom-up 260ms cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
   }
 
   .flip-card.is-flipping-reverse .card-flap-top {
     visibility: visible;
+    z-index: 6;
     transform: rotateX(-90deg);
-    animation: flap-top-up 200ms cubic-bezier(0.215, 0.61, 0.355, 1) 180ms forwards;
+    animation: flap-top-up 260ms cubic-bezier(0.215, 0.61, 0.355, 1) 240ms forwards;
   }
 
-  .flip-card.is-dissolving .card-flap-top,
-  .flip-card.is-dissolving .card-flap-bottom {
-    visibility: visible;
-    transform: none;
-    animation: score-dissolve-out 340ms ease-in-out forwards;
+  .flip-card.is-dissolving-out .card-half .digit {
+    animation: digit-dissolve-out 260ms ease-in forwards;
+  }
+
+  .flip-card.is-dissolving-in .card-half .digit {
+    animation: digit-dissolve-in 320ms ease-out forwards;
   }
 
   /* Physical center crease + metallic side hinges */
@@ -1701,14 +1721,14 @@
   }
   100% {
     transform: rotateX(-90deg);
-    filter: brightness(0.65);
+    filter: brightness(0.45);
   }
 }
 
 @keyframes flap-bottom-down {
   0% {
     transform: rotateX(90deg);
-    filter: brightness(0.65);
+    filter: brightness(0.45);
   }
   100% {
     transform: rotateX(0deg);
@@ -1723,14 +1743,14 @@
   }
   100% {
     transform: rotateX(90deg);
-    filter: brightness(0.7);
+    filter: brightness(0.5);
   }
 }
 
 @keyframes flap-top-up {
   0% {
     transform: rotateX(-90deg);
-    filter: brightness(0.7);
+    filter: brightness(0.5);
   }
   100% {
     transform: rotateX(0deg);
@@ -1738,12 +1758,25 @@
   }
 }
 
-@keyframes score-dissolve-out {
+@keyframes digit-dissolve-out {
   0% {
     opacity: 1;
+    filter: blur(0);
   }
   100% {
     opacity: 0;
+    filter: blur(8px);
+  }
+}
+
+@keyframes digit-dissolve-in {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
   }
 }
 
@@ -1779,19 +1812,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flip-card.is-flipping .card-flap-top,
-  .flip-card.is-flipping .card-flap-bottom,
-  .flip-card.is-flipping-reverse .card-flap-top,
-  .flip-card.is-flipping-reverse .card-flap-bottom,
-  .flip-card.is-dissolving .card-flap-top,
-  .flip-card.is-dissolving .card-flap-bottom,
   .voice-eq span,
   .dock-btn-mic[aria-pressed="true"] .mic-ring,
   .state-badge {
     animation: none !important;
-  }
-
-  .card-flap {
-    display: none !important;
   }
 }

@@ -666,11 +666,11 @@
     }
   }
 
-  // Flip Card Animation Controller
+  // Flip Card & Dissolve Animation Controller
   function setCardInstant(slot, value) {
     const str = String(value);
     const card = document.getElementById(`flipCard${slot}`);
-    card.classList.remove('is-flipping', 'is-flipping-reverse', 'is-dissolving');
+    card.classList.remove('is-flipping', 'is-flipping-reverse', 'is-dissolving-out', 'is-dissolving-in');
     document.getElementById(`digit${slot}Top`).textContent = str;
     document.getElementById(`digit${slot}Bottom`).textContent = str;
     document.getElementById(`digit${slot}FlapTop`).textContent = str;
@@ -697,22 +697,27 @@
     const nextStr = String(nextVal);
     const isUp = nextVal > prevVal;
 
-    card.classList.remove('is-flipping', 'is-flipping-reverse', 'is-dissolving');
+    card.classList.remove('is-flipping', 'is-flipping-reverse', 'is-dissolving-out', 'is-dissolving-in');
     void card.offsetWidth; // restart keyframes cleanly
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      setCardInstant(slot, nextVal);
-      return;
-    }
-
     if (state.scoreAnimation === 'dissolve') {
-      topEl.textContent = nextStr;
-      bottomEl.textContent = nextStr;
+      // Phase 1: old number dissolves out cleanly before the new number appears
+      topEl.textContent = prevStr;
+      bottomEl.textContent = prevStr;
       flapTopEl.textContent = prevStr;
       flapBottomEl.textContent = prevStr;
-      card.classList.add('is-dissolving');
-      flipTimers[slot] = setTimeout(() => setCardInstant(slot, nextVal), 360);
+      card.classList.add('is-dissolving-out');
+      flipTimers[slot] = setTimeout(() => {
+        // Phase 2: swap to new number and dissolve it in
+        topEl.textContent = nextStr;
+        bottomEl.textContent = nextStr;
+        flapTopEl.textContent = nextStr;
+        flapBottomEl.textContent = nextStr;
+        card.classList.remove('is-dissolving-out');
+        void card.offsetWidth;
+        card.classList.add('is-dissolving-in');
+        flipTimers[slot] = setTimeout(() => setCardInstant(slot, nextVal), 340);
+      }, 260);
       return;
     }
 
@@ -722,14 +727,14 @@
       flapTopEl.textContent = prevStr;
       flapBottomEl.textContent = nextStr;
       card.classList.add('is-flipping');
-      flipTimers[slot] = setTimeout(() => setCardInstant(slot, nextVal), 480);
+      flipTimers[slot] = setTimeout(() => setCardInstant(slot, nextVal), 610);
     } else {
       topEl.textContent = prevStr;
       bottomEl.textContent = nextStr;
       flapBottomEl.textContent = prevStr;
       flapTopEl.textContent = nextStr;
       card.classList.add('is-flipping-reverse');
-      flipTimers[slot] = setTimeout(() => setCardInstant(slot, nextVal), 400);
+      flipTimers[slot] = setTimeout(() => setCardInstant(slot, nextVal), 530);
     }
   }
 
