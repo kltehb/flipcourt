@@ -417,18 +417,23 @@
   }
 
   .team-header {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 0.5rem;
     min-inline-size: 0;
+    min-block-size: 36px;
   }
 
   .team-identity {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 0.55rem;
     min-inline-size: 0;
+    max-inline-size: calc(100% - 104px);
+    text-align: center;
   }
 
   .color-indicator {
@@ -443,6 +448,7 @@
   .team-labels {
     display: flex;
     flex-direction: column;
+    align-items: center;
     min-inline-size: 0;
   }
 
@@ -462,9 +468,14 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    max-inline-size: 100%;
   }
 
   .team-badges {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
     display: flex;
     align-items: center;
     gap: 0.35rem;
@@ -702,6 +713,13 @@
     visibility: visible;
     transform: rotateX(-90deg);
     animation: flap-top-up 200ms cubic-bezier(0.215, 0.61, 0.355, 1) 180ms forwards;
+  }
+
+  .flip-card.is-dissolving .card-flap-top,
+  .flip-card.is-dissolving .card-flap-bottom {
+    visibility: visible;
+    transform: none;
+    animation: score-dissolve-out 340ms ease-in-out forwards;
   }
 
   /* Physical center crease + metallic side hinges */
@@ -1720,6 +1738,15 @@
   }
 }
 
+@keyframes score-dissolve-out {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 @keyframes eq-bounce {
   0%, 100% {
     block-size: 5px;
@@ -1756,6 +1783,8 @@
   .flip-card.is-flipping .card-flap-bottom,
   .flip-card.is-flipping-reverse .card-flap-top,
   .flip-card.is-flipping-reverse .card-flap-bottom,
+  .flip-card.is-dissolving .card-flap-top,
+  .flip-card.is-dissolving .card-flap-bottom,
   .voice-eq span,
   .dock-btn-mic[aria-pressed="true"] .mic-ring,
   .state-badge {

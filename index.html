@@ -54,21 +54,11 @@
               <span class="serve-text">S2</span>
             </span>
             <span class="state-badge" id="stateBadge0" hidden>Game Point</span>
-            <div class="step-btn-group">
-              <button type="button" class="step-btn step-btn-plus" data-action="increment-btn" data-slot="0" aria-label="Add 1 point to Blue team">
-                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
-              </button>
-            </div>
           </div>
         </div>
 
         <div class="score-stage-wrap">
           <button type="button" class="flip-stage" id="scoreBtn0" data-action="increment" data-slot="0" aria-label="Blue team score 0. Tap to add 1 point.">
-            <div class="binder-rings" aria-hidden="true">
-              <span class="ring"></span>
-              <span class="ring"></span>
-              <span class="ring"></span>
-            </div>
             <div class="flip-card" id="flipCard0">
               <div class="card-half card-top" aria-hidden="true"><span class="digit" id="digit0Top">0</span></div>
               <div class="card-half card-bottom" aria-hidden="true"><span class="digit" id="digit0Bottom">0</span></div>
@@ -100,21 +90,11 @@
               <span class="serve-text">S1</span>
             </span>
             <span class="state-badge" id="stateBadge1" hidden>Game Point</span>
-            <div class="step-btn-group">
-              <button type="button" class="step-btn step-btn-plus" data-action="increment-btn" data-slot="1" aria-label="Add 1 point to Red team">
-                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
-              </button>
-            </div>
           </div>
         </div>
 
         <div class="score-stage-wrap">
           <button type="button" class="flip-stage" id="scoreBtn1" data-action="increment" data-slot="1" aria-label="Red team score 0. Tap to add 1 point.">
-            <div class="binder-rings" aria-hidden="true">
-              <span class="ring"></span>
-              <span class="ring"></span>
-              <span class="ring"></span>
-            </div>
             <div class="flip-card" id="flipCard1">
               <div class="card-half card-top" aria-hidden="true"><span class="digit" id="digit1Top">0</span></div>
               <div class="card-half card-bottom" aria-hidden="true"><span class="digit" id="digit1Bottom">0</span></div>
@@ -228,18 +208,33 @@
           </div>
 
           <fieldset class="control-group">
-            <legend>Minus (−) Button Side (Portrait)</legend>
+            <legend>Location of (-) Buttons</legend>
             <div class="segmented" role="radiogroup">
               <label class="seg-option">
-                <input type="radio" name="minusPosition" value="left">
-                <span>Left Thumb</span>
+                <input type="radio" name="minusPosition" value="right" checked>
+                <span>Right Side</span>
               </label>
               <label class="seg-option">
-                <input type="radio" name="minusPosition" value="right" checked>
-                <span>Right Thumb</span>
+                <input type="radio" name="minusPosition" value="left">
+                <span>Left Side</span>
               </label>
             </div>
-            <span class="field-hint">Places the corner − triangle on the left or right edge for easier thumb reach.</span>
+            <span class="field-hint">Places the corner − triangle on the right or left edge for easier thumb reach.</span>
+          </fieldset>
+
+          <fieldset class="control-group">
+            <legend>Score Transition</legend>
+            <div class="segmented" role="radiogroup">
+              <label class="seg-option">
+                <input type="radio" name="scoreAnimation" value="flip" checked>
+                <span>Flip Card</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="scoreAnimation" value="dissolve">
+                <span>Dissolve</span>
+              </label>
+            </div>
+            <span class="field-hint">Choose between the classic split-flap animation or a smooth dissolve fade.</span>
           </fieldset>
         </section>
 

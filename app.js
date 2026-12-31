@@ -24,6 +24,7 @@
     winByTwo: true,
     sideOutMode: false,
     minusPosition: 'right', // 'left' | 'right' in portrait mode
+    scoreAnimation: 'flip', // 'flip' | 'dissolve'
     speakScore: true,
     clickSound: true,
     requireWakeWord: false,
@@ -669,7 +670,7 @@
   function setCardInstant(slot, value) {
     const str = String(value);
     const card = document.getElementById(`flipCard${slot}`);
-    card.classList.remove('is-flipping', 'is-flipping-reverse');
+    card.classList.remove('is-flipping', 'is-flipping-reverse', 'is-dissolving');
     document.getElementById(`digit${slot}Top`).textContent = str;
     document.getElementById(`digit${slot}Bottom`).textContent = str;
     document.getElementById(`digit${slot}FlapTop`).textContent = str;
@@ -696,12 +697,22 @@
     const nextStr = String(nextVal);
     const isUp = nextVal > prevVal;
 
-    card.classList.remove('is-flipping', 'is-flipping-reverse');
+    card.classList.remove('is-flipping', 'is-flipping-reverse', 'is-dissolving');
     void card.offsetWidth; // restart keyframes cleanly
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
       setCardInstant(slot, nextVal);
+      return;
+    }
+
+    if (state.scoreAnimation === 'dissolve') {
+      topEl.textContent = nextStr;
+      bottomEl.textContent = nextStr;
+      flapTopEl.textContent = prevStr;
+      flapBottomEl.textContent = prevStr;
+      card.classList.add('is-dissolving');
+      flipTimers[slot] = setTimeout(() => setCardInstant(slot, nextVal), 360);
       return;
     }
 
@@ -786,10 +797,6 @@
       const minusBtn = panel.querySelector('.corner-minus-btn');
       minusBtn.setAttribute('aria-label', `Subtract 1 point from ${color.name} team`);
       minusBtn.disabled = team.score <= 0;
-
-      const plusBtn = panel.querySelector('.step-btn-plus');
-      plusBtn.setAttribute('aria-label', `Add 1 point to ${color.name} team`);
-      plusBtn.disabled = state.gameOver;
 
       if (prevScoresByTeam && prevScoresByTeam[teamIdx] !== team.score) {
         animateCardFlip(slot, prevScoresByTeam[teamIdx], team.score);
@@ -1409,6 +1416,8 @@
     if (targetInput) targetInput.checked = true;
     const minusPosInput = document.querySelector(`input[name="minusPosition"][value="${state.minusPosition === 'left' ? 'left' : 'right'}"]`);
     if (minusPosInput) minusPosInput.checked = true;
+    const animInput = document.querySelector(`input[name="scoreAnimation"][value="${state.scoreAnimation === 'dissolve' ? 'dissolve' : 'flip'}"]`);
+    if (animInput) animInput.checked = true;
     el.winByTwoToggle.checked = state.winByTwo;
     el.sideOutToggle.checked = state.sideOutMode;
     el.speakScoreToggle.checked = state.speakScore;
@@ -1627,8 +1636,6 @@
       bindScoreGestures(slot);
       const minusBtn = document.querySelector(`.corner-minus-btn[data-slot="${slot}"]`);
       minusBtn.addEventListener('click', () => decrementPoint(slotToTeamIndex(slot)));
-      const plusBtn = document.querySelector(`.step-btn-plus[data-slot="${slot}"]`);
-      plusBtn.addEventListener('click', () => scorePoint(slotToTeamIndex(slot), 'button'));
     }
 
     el.statsBtn.addEventListener('click', () => {
@@ -1722,6 +1729,13 @@
         state.minusPosition = e.target.value === 'left' ? 'left' : 'right';
         saveState();
         renderScoreboard();
+      });
+    });
+
+    document.querySelectorAll('input[name="scoreAnimation"]').forEach((radio) => {
+      radio.addEventListener('change', (e) => {
+        state.scoreAnimation = e.target.value === 'dissolve' ? 'dissolve' : 'flip';
+        saveState();
       });
     });
 
